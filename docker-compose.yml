@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ioeluncinetto-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ioeluncinetto}
+      POSTGRES_USER: ${DB_USERNAME:-ioeluncinetto}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ioeluncinetto}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ioeluncinetto-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-ioeluncinetto} -d ${DB_NAME:-ioeluncinetto}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ioeluncinetto-db-data:

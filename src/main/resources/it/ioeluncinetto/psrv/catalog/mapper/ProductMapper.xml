@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.ioeluncinetto.psrv.catalog.mapper.ProductMapper">
+
+  <sql id="baseColumns">
+    p.id, p.sku, p.slug, p.name, p.description,
+    c.code as category_code, c.name as category_name,
+    p.price_cents, p.currency, p.stock_qty, p.published,
+    p.image_url, p.yarn, p.sizes, p.work_hours
+  </sql>
+
+  <sql id="searchFilters">
+    p.published = true
+    <if test="q != null">
+      AND p.search_vector @@ websearch_to_tsquery('italian', #{q})
+    </if>
+    <if test="categoryCode != null">
+      AND c.code = #{categoryCode}
+    </if>
+  </sql>
+
+  <select id="search" resultType="it.ioeluncinetto.psrv.catalog.mapper.ProductRow">
+    SELECT <include refid="baseColumns"/>
+    FROM product p
+    JOIN category c ON c.id = p.category_id
+    WHERE <include refid="searchFilters"/>
+    ORDER BY
+    <choose>
+      <when test="sort != null and sort.name() == 'NOME'">p.name ASC</when>
+      <when test="sort != null and sort.name() == 'PREZZO_ASC'">p.price_cents ASC, p.id DESC</when>
+      <when test="sort != null and sort.name() == 'PREZZO_DESC'">p.price_cents DESC, p.id DESC</when>
+      <otherwise>p.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="count" resultType="long">
+    SELECT count(*)
+    FROM product p
+    JOIN category c ON c.id = p.category_id
+    WHERE <include refid="searchFilters"/>
+  </select>
+
+  <select id="categoryFacets" resultType="it.ioeluncinetto.psrv.catalog.mapper.CategoryFacetRow">
+    SELECT c.code as code, c.name as name, count(p.id) as count
+    FROM category c
+    LEFT JOIN product p
+      ON p.category_id = c.id
+      AND p.published = true
+      <if test="q != null">
+        AND p.search_vector @@ websearch_to_tsquery('italian', #{q})
+      </if>
+    WHERE c.active = true
+    GROUP BY c.code, c.name, c.sort_order
+    ORDER BY c.sort_order
+  </select>
+
+  <select id="findBySku" resultType="it.ioeluncinetto.psrv.catalog.mapper.ProductRow">
+    SELECT <include refid="baseColumns"/>
+    FROM product p
+    JOIN category c ON c.id = p.category_id
+    WHERE p.sku = #{sku}
+  </select>
+
+</mapper>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="it.ioeluncinetto.psrv.cart.mapper.CartItemMapper">
+
+  <select id="findLinesByCartId" resultType="it.ioeluncinetto.psrv.cart.mapper.CartLineRow">
+    SELECT p.sku as sku, p.name as name, p.image_url as image_url,
+           p.price_cents as unit_price_cents, p.currency as currency,
+           ci.quantity as quantity, p.stock_qty as stock_qty, p.published as published
+    FROM cart_item ci
+    JOIN product p ON p.id = ci.product_id
+    WHERE ci.cart_id = #{cartId}
+    ORDER BY ci.added_at
+  </select>
+
+  <select id="findQuantity" resultType="java.lang.Integer">
+    SELECT quantity FROM cart_item WHERE cart_id = #{cartId} AND product_id = #{productId}
+  </select>
+
+  <select id="countLines" resultType="int">
+    SELECT count(*) FROM cart_item WHERE cart_id = #{cartId}
+  </select>
+
+  <insert id="insertItem">
+    INSERT INTO cart_item (cart_id, product_id, quantity) VALUES (#{cartId}, #{productId}, #{quantity})
+  </insert>
+
+  <update id="updateItemQuantity">
+    UPDATE cart_item SET quantity = #{quantity}, updated_at = now()
+    WHERE cart_id = #{cartId} AND product_id = #{productId}
+  </update>
+
+  <delete id="deleteItem">
+    DELETE FROM cart_item WHERE cart_id = #{cartId} AND product_id = #{productId}
+  </delete>
+
+</mapper>
